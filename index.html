@@ -674,7 +674,8 @@ function vAjustes() {
     out.push(card('Conexiones', null, con));
   }
   out.push(avisosAjustes());
-  out.push(card('Cuenta', null, h('div', 'acts', h('button', { class: 'btn', type: 'button', onclick: nuevaClave }, 'Cambiar contraseña'), h('a', { class: 'btn', href: 'clasico.html' }, 'Abrir el panel clásico'), h('a', { class: 'btn', href: 'oficina.html' }, 'La oficina 3D'))));
+  out.push(formClave());
+  out.push(card('Cuenta', null, h('div', 'acts', h('a', { class: 'btn', href: 'clasico.html' }, 'Abrir el panel clásico'), h('a', { class: 'btn', href: 'oficina.html' }, 'La oficina 3D'))));
   return out;
 }
 
@@ -858,7 +859,21 @@ function startApp() {
   setInterval(loadSalud, 120000); setInterval(loadMinutos, 900000); setInterval(render, 60000);
 }
 function showGate() { $('app').hidden = true; $('tools').hidden = true; $('gate').hidden = false; }
-async function nuevaClave() { let pass = ''; while (pass.length < 8) { pass = prompt('Escribe tu contraseña nueva (mínimo 8 caracteres):') || ''; if (!pass) return; } const { error } = await sb.auth.updateUser({ password: pass }); error ? toast('No se pudo cambiar: ' + error.message, true) : toast('Contraseña cambiada'); }
+function formClave() {
+  const p1 = h('input', { type: 'password', autocomplete: 'new-password', minlength: 8, required: true, id: 'clave1' }), p2 = h('input', { type: 'password', autocomplete: 'new-password', minlength: 8, required: true });
+  const ok = h('button', { class: 'btn pri', type: 'submit' }, 'Guardar contraseña nueva'), msg = h('p', { class: 'muted', role: 'status' });
+  return card('Cambiar contraseña', 'Mínimo 8 caracteres', h('form', { class: 'form', onsubmit: async (e) => {
+    e.preventDefault();
+    if (p1.value.length < 8) return (msg.textContent = 'Tiene que tener al menos 8 caracteres.');
+    if (p1.value !== p2.value) return (msg.textContent = 'Las dos contraseñas no coinciden.');
+    ok.disabled = true; msg.textContent = 'Guardando…';
+    const { error } = await sb.auth.updateUser({ password: p1.value });
+    ok.disabled = false;
+    if (error) msg.textContent = error.message.includes('different') ? 'Tiene que ser distinta de la anterior.' : 'No se pudo cambiar: ' + error.message;
+    else { msg.textContent = 'Contraseña cambiada. Úsala la próxima vez que entres.'; p1.value = ''; p2.value = ''; toast('Contraseña cambiada'); }
+  } }, h('label', 'field', 'Contraseña nueva', p1), h('label', 'field', 'Repítela', p2), h('div', { style: 'display:flex;align-items:flex-end' }, ok)), msg);
+}
+function nuevaClave(n = 0) { CANAL = 'todos'; TAB = 'ajustes'; render(); const i = $('clave1'); if (!i) { if (n < 40) setTimeout(() => nuevaClave(n + 1), 250); return; } i.scrollIntoView({ block: 'center' }); i.focus(); toast('Escribe tu contraseña nueva'); }
 
 $('loginform').addEventListener('submit', async (e) => {
   e.preventDefault(); $('loginmsg').textContent = 'Entrando…';
