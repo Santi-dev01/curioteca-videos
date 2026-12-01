@@ -38,7 +38,7 @@
   a { color: var(--ac); }
   :focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; border-radius: 8px; }
   [hidden] { display: none !important; }
-  .wrap { max-width: 1320px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-right)) 96px max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 18px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 18px; }
   h1, h2, h3 { font-family: var(--disp); margin: 0; letter-spacing: -.01em; }
   h2 { font-size: 20px; } h3 { font-size: 16px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -200,14 +200,14 @@
   .av-it .t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .av-it .t small { color: var(--dim); font-size: 12px; }
 
   /* modales */
-  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(5, 6, 8, .72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(5, 6, 8, .72); display: flex; align-items: center; justify-content: center; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
   .sheet { background: var(--s1); border: 1px solid var(--line); border-radius: 20px; width: min(760px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
   .sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .vd { display: flex; flex-wrap: wrap; gap: 18px; }
   .vd video { width: 240px; max-width: 100%; aspect-ratio: 9/16; background: #000; border-radius: 14px; flex: 0 0 auto; }
   .vd .vinfo { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .redes { display: flex; flex-wrap: wrap; gap: 6px; }
-  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(420px, 100%); background: var(--s1); border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow: auto; box-shadow: -20px 0 60px rgba(0,0,0,.4); }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 40; width: min(420px, 100%); background: var(--s1); border-left: 1px solid var(--line); padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; overflow: auto; box-shadow: -20px 0 60px rgba(0,0,0,.4); }
   .wiz-steps { display: flex; gap: 6px; } .wiz-steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--s3); } .wiz-steps i.on { background: var(--ac); }
   .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .opt { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--s2); text-align: left; display: flex; flex-direction: column; gap: 4px; color: inherit; }
@@ -519,7 +519,7 @@ const TABS = [['resumen', 'Resumen'], ['calendario', 'Calendario'], ['videos', '
 const TABS_TODOS = [['resumen', 'Resumen'], ['calendario', 'Calendario'], ['videos', 'Vídeos'], ['estadisticas', 'Estadísticas'], ['agentes', 'Sistema'], ['ajustes', 'Avisos y cuenta']];
 function renderChans() {
   const nav = $('chans'); nav.replaceChildren();
-  nav.append(h('button', { class: 'chan', type: 'button', 'aria-current': CANAL === 'todos' ? 'true' : 'false', onclick: () => ir('todos') }, h('span', { class: 'dot', style: '--cc:var(--tx2)' }, '∗'), 'Todos los canales'));
+  nav.append(h('button', { class: 'chan', type: 'button', 'aria-current': CANAL === 'todos' ? 'true' : 'false', onclick: () => ir('todos') }, h('span', { class: 'dot', style: '--cc:var(--ac)' }, 'C'), 'Todos los canales'));
   for (const c of S.canales) {
     const prog = vids(c.id).filter((v) => v.estado === 'programado').length;
     nav.append(h('button', { class: 'chan', type: 'button', style: `--cc:${c.color || '#ff7a2f'}`, 'aria-current': CANAL === c.id ? 'true' : 'false', onclick: () => ir(c.id) },
