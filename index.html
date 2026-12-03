@@ -622,7 +622,7 @@ function vComentarios() {
   const items = list.map((c) => {
     const red = (REDES.find((r) => r[0] === c.red) || [c.red, c.red])[1], st = CST[c.estado] || [c.estado, ''];
     const cab = h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%' }, h('span', 'pill ' + st[1], st[0]), h('span', 'pill', red),
-      h('b', null, c.autor || 'alguien'), h('small', 'muted', `${c.video_titulo ? '«' + c.video_titulo.slice(0, 60) + '»' : ''} · ${ago(c.creado_at)}${c.likes ? ' · ♥ ' + c.likes : ''}`));
+      h('b', null, c.autor || 'alguien'), h('small', 'muted', `${c.video_titulo ? '«' + c.video_titulo.slice(0, 60) + '»' : ''} · ${ago(c.escrito_at || c.creado_at)}${c.likes ? ' · ♥ ' + c.likes : ''}`));
     const texto = h('p', { style: 'margin:0;width:100%;white-space:pre-wrap' }, c.texto || '');
     const kids = [cab, texto];
     if (c.motivo && c.estado !== 'respondido') kids.push(h('small', { class: 'muted', style: 'width:100%' }, 'Por qué: ' + c.motivo));
@@ -867,7 +867,7 @@ async function loadVideos() { const { data } = await sb.from('videos').select('*
 async function loadTemas() { const { data } = await sb.from('temas').select('*').in('estado', ['pendiente', 'idea']).order('creado_at'); if (data) S.temas = data; render(); }
 async function loadSalud() { const { data } = await sb.rpc('salud'); if (data) S.salud = data; render(); }
 async function loadAvisos() { const { data } = await sb.from('avisos').select('*').order('at', { ascending: false }).limit(80); if (data) S.avisos = data; render(); }
-async function loadComs() { const { data } = await sb.from('comentarios').select('*').order('creado_at', { ascending: false }).limit(300); if (data) { S.coms = data; render(); } }
+async function loadComs() { const { data } = await sb.from('comentarios').select('*').order('creado_at', { ascending: false }).limit(1000); if (data) { S.coms = data.sort((a, b) => (b.escrito_at || b.creado_at).localeCompare(a.escrito_at || a.creado_at)); render(); } }
 async function loadMinutos() { const d = await control({ action: 'minutos' }, null, null); if (d && d.usados != null) { S.minutos = d; render(); } }
 async function loadExpl() {
   const [l, p, v] = await Promise.all([sb.from('aprendizajes').select('*').eq('activo', true).order('creado_at', { ascending: false }).limit(30), sb.from('propuestas').select('*').order('creado_at', { ascending: false }).limit(30),
