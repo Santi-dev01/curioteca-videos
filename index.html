@@ -308,11 +308,11 @@ const REDES = [['youtube', 'YouTube', 'YT'], ['instagram', 'Instagram', 'IG'], [
 const VST = { listo: ['Guardado', ''], programado: ['Programado', 'info'], publicando: ['Publicando…', 'warn'], publicado: ['Publicado', 'ok'], error: ['Error', 'bad'], descartado: ['Descartado', ''] };
 const ESTILOS = { cabezones: ['Cabezones', 'Personajes de cabeza grande y fondos muy definidos'], monigotes: ['Monigotes', 'Animación sencilla dibujada con código'], animado: ['Animado', 'Fondos pintados y muñecos en 2,5D'], grabaciones: ['Grabaciones', 'Gameplay o vídeo real con voz'] };
 const COLORES = ['#ff7a2f', '#4fa3f7', '#5be09a', '#f2c66b', '#c38bff', '#ff6f91', '#2ec4b6'];
-const AVTIPOS = { publicado: 'Vídeo publicado', error: 'Algo ha fallado', listo: 'Vídeo programado o en pausa', pedido: 'Vídeo pedido', propuesta: 'Propuesta del explorador', minutos: 'Minutos de GitHub' };
+const AVTIPOS = { publicado: 'Vídeo publicado', error: 'Algo ha fallado', listo: 'Vídeo programado o en pausa', pedido: 'Vídeo pedido', propuesta: 'Propuesta del explorador', comentario: 'Comentario para revisar', minutos: 'Minutos de GitHub' };
 const views = (v) => REDES.reduce((a, [k]) => a + (Number((v.visitas || {})[k]) || 0), 0);
 const enRed = (v, k) => String((v.resultados || {})[k] || '');
 
-let S = { canales: [], videos: [], temas: [], series: [], ajustes: null, panel: null, avisos: [], salud: null, minutos: null, lecs: [], props: [], vistos: 0 };
+let S = { coms: [], canales: [], videos: [], temas: [], series: [], ajustes: null, panel: null, avisos: [], salud: null, minutos: null, lecs: [], props: [], vistos: 0 };
 let CANAL = 'todos', TAB = 'resumen', signCache = {}, vfilter = { q: '', estado: 'todos' };
 try { CANAL = localStorage.getItem('canal2') || 'todos'; } catch (_) {}
 const hashP = new URLSearchParams(location.hash.slice(1)); if (hashP.get('canal')) CANAL = hashP.get('canal'); if (hashP.get('tab')) TAB = hashP.get('tab');
@@ -515,8 +515,8 @@ function vistaStats(id) {
 }
 
 /* ---------- vistas ---------- */
-const TABS = [['resumen', 'Resumen'], ['calendario', 'Calendario'], ['videos', 'Vídeos'], ['temas', 'Temas y series'], ['estadisticas', 'Estadísticas'], ['agentes', 'Agentes'], ['ajustes', 'Ajustes']];
-const TABS_TODOS = [['resumen', 'Resumen'], ['calendario', 'Calendario'], ['videos', 'Vídeos'], ['estadisticas', 'Estadísticas'], ['agentes', 'Sistema'], ['ajustes', 'Avisos y cuenta']];
+const TABS = [['resumen', 'Resumen'], ['calendario', 'Calendario'], ['videos', 'Vídeos'], ['temas', 'Temas y series'], ['comentarios', 'Comentarios'], ['estadisticas', 'Estadísticas'], ['agentes', 'Agentes'], ['ajustes', 'Ajustes']];
+const TABS_TODOS = [['resumen', 'Resumen'], ['calendario', 'Calendario'], ['videos', 'Vídeos'], ['comentarios', 'Comentarios'], ['estadisticas', 'Estadísticas'], ['agentes', 'Sistema'], ['ajustes', 'Avisos y cuenta']];
 function renderChans() {
   const nav = $('chans'); nav.replaceChildren();
   nav.append(h('button', { class: 'chan', type: 'button', 'aria-current': CANAL === 'todos' ? 'true' : 'false', onclick: () => ir('todos') }, h('span', { class: 'dot', style: '--cc:var(--ac)' }, 'C'), 'Todos los canales'));
@@ -530,7 +530,9 @@ function renderChans() {
 function renderTabs() {
   const list = CANAL === 'todos' ? TABS_TODOS : TABS, t = $('tabs'); t.replaceChildren();
   if (!list.some(([k]) => k === TAB)) TAB = 'resumen';
-  for (const [k, n] of list) t.append(h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': TAB === k ? 'true' : 'false', onclick: () => { TAB = k; render(); } }, n));
+  const nRev = comsDe(CANAL).filter((c) => c.estado === 'revisar').length;
+  for (const [k, n] of list) t.append(h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': TAB === k ? 'true' : 'false', onclick: () => { TAB = k; render(); } }, n,
+    k === 'comentarios' && nRev ? h('span', { class: 'pill warn', style: 'margin-left:6px;padding:1px 7px', 'aria-label': `${nRev} para revisar` }, nRev) : null));
 }
 function ir(id) { CANAL = id; try { localStorage.setItem('canal2', id); } catch (_) {} render(); window.scrollTo({ top: 0 }); }
 function render() {
@@ -545,7 +547,7 @@ function render() {
   document.title = (c ? c.nombre : 'Curioteca') + ' · Control';
   renderChans(); renderTabs();
   const v = $('view'), y = window.scrollY; v.replaceChildren();
-  const fn = { resumen: CANAL === 'todos' ? vTodos : vResumen, calendario: vCal, videos: vVideos, temas: vTemas, estadisticas: () => vistaStats(CANAL), agentes: vAgentes, ajustes: vAjustes }[TAB] || vResumen;
+  const fn = { resumen: CANAL === 'todos' ? vTodos : vResumen, calendario: vCal, videos: vVideos, temas: vTemas, comentarios: vComentarios, estadisticas: () => vistaStats(CANAL), agentes: vAgentes, ajustes: vAjustes }[TAB] || vResumen;
   [].concat(fn()).forEach((x) => x && v.append(x));
   window.scrollTo({ top: y });
   const unread = S.avisos.filter((a) => !a.leido).length; $('bellcnt').hidden = !unread; $('bellcnt').textContent = unread > 99 ? '99+' : unread;
@@ -596,6 +598,44 @@ function vVideos() {
   const grid = h('div', 'vgrid', list.map((v) => { const cv = h('div', 'cv', h('span', 'pill ' + (VST[v.estado] || ['', ''])[1], (VST[v.estado] || [v.estado])[0]), views(v) ? h('span', 'vw', nf(views(v))) : null); coverImg(v, cv);
     return h('button', { class: 'vcard', type: 'button', onclick: () => abrirVideo(v) }, cv, h('div', 'm', h('b', null, v.titulo || '—'), h('small', null, [v.publicar_el ? fmtWhen(v.publicar_el) : 'sin fecha', CANAL === 'todos' ? nombre(v.canal) : null].filter(Boolean).join(' · ')))); }));
   return [card('Vídeos', `${list.length} mostrados`, h('div', 'filters', q, sel, orden), list.length ? grid : h('p', 'empty', 'No hay vídeos con este filtro.'))];
+}
+/* ---------- bandeja de comentarios (3 dic) ---------- */
+const CST = { revisar: ['Para revisar', 'warn'], aprobado: ['Publicando…', 'info'], respondido: ['Respondido', 'ok'], publicado: ['Respondido por ti', 'ok'], ignorado: ['Ignorado', ''], descartado: ['Descartado', ''], error: ['Error', 'bad'] };
+let cfilter = 'revisar';
+const comsDe = (id) => id === 'todos' ? S.coms : S.coms.filter((c) => c.canal === id);
+async function comAccion(c, estado, respuesta, btn) {
+  if (btn) btn.disabled = true;
+  const cambios = { estado }; if (respuesta != null) cambios.respuesta = respuesta;
+  const { error } = await sb.from('comentarios').update(cambios).eq('id', c.id);
+  if (error) { toast('No se pudo: ' + error.message, true); if (btn) btn.disabled = false; return; }
+  Object.assign(c, cambios);
+  if (estado === 'aprobado') await control({ action: 'comentarios' }, null);
+  else toast('Descartado: no se responderá');
+  render();
+}
+function vComentarios() {
+  const todos = comsDe(CANAL), nRev = todos.filter((c) => c.estado === 'revisar').length;
+  const fil = h('select', { 'aria-label': 'Mostrar', onchange: (e) => { cfilter = e.target.value; render(); } },
+    [['revisar', `Para revisar (${nRev})`], ['respondidos', 'Respondidos'], ['ignorados', 'Ignorados y descartados'], ['todos', 'Todos']].map(([k, n]) => h('option', { value: k, selected: cfilter === k }, n)));
+  const pasa = (c) => cfilter === 'todos' || (cfilter === 'revisar' ? ['revisar', 'aprobado', 'error'].includes(c.estado) : cfilter === 'respondidos' ? ['respondido', 'publicado'].includes(c.estado) : ['ignorado', 'descartado'].includes(c.estado));
+  const list = todos.filter(pasa).slice(0, 150);
+  const items = list.map((c) => {
+    const red = (REDES.find((r) => r[0] === c.red) || [c.red, c.red])[1], st = CST[c.estado] || [c.estado, ''];
+    const cab = h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%' }, h('span', 'pill ' + st[1], st[0]), h('span', 'pill', red),
+      h('b', null, c.autor || 'alguien'), h('small', 'muted', `${c.video_titulo ? '«' + c.video_titulo.slice(0, 60) + '»' : ''} · ${ago(c.creado_at)}${c.likes ? ' · ♥ ' + c.likes : ''}`));
+    const texto = h('p', { style: 'margin:0;width:100%;white-space:pre-wrap' }, c.texto || '');
+    const kids = [cab, texto];
+    if (c.motivo && c.estado !== 'respondido') kids.push(h('small', { class: 'muted', style: 'width:100%' }, 'Por qué: ' + c.motivo));
+    if (['revisar', 'error'].includes(c.estado)) {
+      const ta = h('textarea', { maxlength: 500, rows: 3, 'aria-label': 'Respuesta', placeholder: 'Escribe la respuesta…' }); ta.value = c.respuesta || '';
+      const pub = h('button', { class: 'btn sm pri', type: 'button', onclick: () => { const r = ta.value.trim(); if (!r) return toast('Escribe una respuesta primero', true); comAccion(c, 'aprobado', r, pub); } }, c.estado === 'error' ? 'Reintentar' : 'Publicar');
+      const ign = h('button', { class: 'btn sm danger', type: 'button', onclick: () => comAccion(c, 'descartado', null, ign) }, 'Ignorar');
+      kids.push(h('label', { class: 'field', style: 'width:100%' }, c.respuesta ? 'Respuesta propuesta (puedes editarla)' : 'Tu respuesta', ta), h('div', 'acts', pub, ign));
+    } else if (c.respuesta) kids.push(h('p', { style: 'margin:0;width:100%;padding-left:12px;border-left:3px solid var(--ac)' }, c.respuesta));
+    return h('div', { class: 'item', style: 'flex-direction:column;align-items:flex-start' }, kids);
+  });
+  return [card('Comentarios', 'YouTube e Instagram. Los normales se responden solos; los dudosos esperan aquí con una respuesta propuesta.',
+    h('div', 'filters', fil), list.length ? h('div', 'list', items) : h('p', 'empty', cfilter === 'revisar' ? 'Nada por revisar. Los comentarios nuevos se miran tras cada publicación.' : 'No hay comentarios con este filtro.'))];
 }
 function vTemas() {
   const temas = S.temas.filter((t) => t.canal === CANAL && t.estado === 'pendiente'), ideas = S.temas.filter((t) => t.canal === CANAL && t.estado === 'idea').sort((a, b) => (b.potencial || 0) - (a.potencial || 0)).slice(0, 8);
@@ -683,7 +723,7 @@ function vAjustes() {
 function avisosAjustes() {
   const soporta = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const ios = /iphone|ipad/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  let prefs = Object.keys(AVTIPOS); try { const p = JSON.parse(localStorage.getItem('avtipos') || 'null'); if (Array.isArray(p)) prefs = p; } catch (_) {}
+  let prefs = Object.keys(AVTIPOS); try { const p = JSON.parse(localStorage.getItem('avtipos') || 'null'); if (Array.isArray(p)) prefs = p; if (!prefs.includes('comentario') && !localStorage.getItem('avtipos_c')) { prefs.push('comentario'); localStorage.setItem('avtipos', JSON.stringify(prefs)); localStorage.setItem('avtipos_c', '1'); } } catch (_) {}
   const checks = Object.entries(AVTIPOS).map(([k, n]) => { const i = h('input', { type: 'checkbox', checked: prefs.includes(k), value: k }); return h('label', 'check', i, n); });
   const estado = h('p', 'muted', 'Comprobando…');
   const btnOn = h('button', { class: 'btn pri', type: 'button' }, 'Activar avisos en este dispositivo');
@@ -827,6 +867,7 @@ async function loadVideos() { const { data } = await sb.from('videos').select('*
 async function loadTemas() { const { data } = await sb.from('temas').select('*').in('estado', ['pendiente', 'idea']).order('creado_at'); if (data) S.temas = data; render(); }
 async function loadSalud() { const { data } = await sb.rpc('salud'); if (data) S.salud = data; render(); }
 async function loadAvisos() { const { data } = await sb.from('avisos').select('*').order('at', { ascending: false }).limit(80); if (data) S.avisos = data; render(); }
+async function loadComs() { const { data } = await sb.from('comentarios').select('*').order('creado_at', { ascending: false }).limit(300); if (data) { S.coms = data; render(); } }
 async function loadMinutos() { const d = await control({ action: 'minutos' }, null, null); if (d && d.usados != null) { S.minutos = d; render(); } }
 async function loadExpl() {
   const [l, p, v] = await Promise.all([sb.from('aprendizajes').select('*').eq('activo', true).order('creado_at', { ascending: false }).limit(30), sb.from('propuestas').select('*').order('creado_at', { ascending: false }).limit(30),
@@ -844,7 +885,7 @@ async function loadAll() {
 }
 function startApp() {
   $('gate').hidden = true; $('app').hidden = false; $('tools').hidden = false;
-  loadAll().then(() => { loadMinutos(); loadExpl(); });
+  loadAll().then(() => { loadMinutos(); loadExpl(); loadComs(); });
   let tmr = {}; const debounce = (k, fn) => { clearTimeout(tmr[k]); tmr[k] = setTimeout(fn, 600); };
   sb.channel('panel2')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'videos' }, () => debounce('v', loadVideos))
@@ -855,6 +896,7 @@ function startApp() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'avisos' }, (x) => { if (x.new) { S.avisos.unshift(x.new); toast(x.new.titulo + (x.new.texto ? ' · ' + x.new.texto : ''), x.new.tipo === 'error'); render(); } })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'peticiones' }, () => debounce('s', loadSalud))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'propuestas' }, () => debounce('e', loadExpl))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'comentarios' }, () => debounce('c', loadComs))
     .subscribe((s) => { const on = s === 'SUBSCRIBED'; $('live').className = 'live' + (on ? ' on' : ''); $('livetxt').textContent = on ? 'En directo' : 'Reconectando…'; });
   setInterval(loadSalud, 120000); setInterval(loadMinutos, 900000); setInterval(render, 60000);
 }
