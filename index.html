@@ -322,7 +322,7 @@ const REDES = [['youtube', 'YouTube', 'YT'], ['instagram', 'Instagram', 'IG'], [
 const VST = { listo: ['Guardado', ''], programado: ['Programado', 'info'], publicando: ['Publicando…', 'warn'], publicado: ['Publicado', 'ok'], error: ['Error', 'bad'], descartado: ['Descartado', ''] };
 const ESTILOS = { cabezones: ['Cabezones', 'Personajes de cabeza grande y fondos muy definidos'], monigotes: ['Monigotes', 'Animación sencilla dibujada con código'], animado: ['Animado', 'Fondos pintados y muñecos en 2,5D'], grabaciones: ['Grabaciones', 'Gameplay o vídeo real con voz'] };
 const COLORES = ['#ff7a2f', '#4fa3f7', '#5be09a', '#f2c66b', '#c38bff', '#ff6f91', '#2ec4b6'];
-const AVTIPOS = { publicado: 'Vídeo publicado', error: 'Algo ha fallado', listo: 'Vídeo programado o en pausa', pedido: 'Vídeo pedido', propuesta: 'Propuesta del explorador', comentario: 'Comentario para revisar', minutos: 'Minutos de GitHub' };
+const AVTIPOS = { publicado: 'Vídeo publicado', error: 'Algo ha fallado', listo: 'Vídeo programado o en pausa', pedido: 'Vídeo pedido', propuesta: 'Propuesta del explorador', comentario: 'Comentario para revisar', tiktok: 'Vídeo listo para subir a TikTok', minutos: 'Minutos de GitHub' };
 const views = (v) => REDES.reduce((a, [k]) => a + (Number((v.visitas || {})[k]) || 0), 0);
 const enRed = (v, k) => String((v.resultados || {})[k] || '');
 
@@ -383,7 +383,7 @@ function piezas() {
     const last = S.videos.filter((v) => enRed(v, k)).sort((a, b) => (b.publicar_el || '').localeCompare(a.publicar_el || ''))[0];
     const r = last ? enRed(last, k) : '';
     const est = !last ? '' : r.startsWith('http') ? 'ok' : r.startsWith('enviado') ? 'warn' : r.startsWith('ERROR') ? 'bad' : 'warn';
-    out.push({ nom: n, que: k === 'tiktok' ? 'Envía a borradores: la app de TikTok no está aprobada.' : `Publica en ${n} con su portada.`, est,
+    out.push({ nom: n, que: k === 'tiktok' ? 'Se sube a mano: aviso al móvil y botón «Subir a TikTok» en el vídeo.' : `Publica en ${n} con su portada.`, est,
       dato: !last ? 'Sin publicaciones aún' : r.startsWith('http') ? `Último: ${last.titulo}` : r.startsWith('enviado') ? 'A borradores (subir a mano)' : r.startsWith('omitido') ? 'Sin conectar' : r.slice(0, 90) });
   }
   const ped = (sl.pedidos || []).filter((p) => p.estado === 'pendiente' || p.estado === 'en_curso');
@@ -583,7 +583,7 @@ function vTodos() {
       kpi('Publicados', S.videos.filter((v) => v.estado === 'publicado').length, 'desde el principio'), kpi('Visitas', nf(total), 'suma de todas las redes'), minutosKpi()),
     h('div', 'grid g-chan', cards),
     card('Esta semana en todos los canales', 'Toca un vídeo para verlo', calendario(S.canales.map((c) => c.id), 7)),
-    h('div', 'row2', h('div', 'main', pedidosCard('todos'), piezasCard()), h('div', 'side', card('Últimos avisos', null, feedAvisos(10)))) ];
+    h('div', 'row2', h('div', 'main', ttCard('todos'), pedidosCard('todos'), piezasCard()), h('div', 'side', card('Últimos avisos', null, feedAvisos(10)))) ];
 }
 function minutosKpi() {
   const m = S.minutos; if (!m) return kpi('Minutos GitHub', '—', 'consultando…');
@@ -597,7 +597,7 @@ function vResumen() {
     h('div', 'grid g-kpi', kpi('Programados', vs.filter((v) => v.estado === 'programado').length, `${huecos(CANAL)} huecos libres en 3 días`), kpi('Publicados', st.pub.length, `${st.d30.length} en los últimos 30 días`),
       kpi('Visitas', nf(st.total), REDES.map(([k, , ab]) => `${ab} ${nf(st.red[k])}`).join(' · ')), kpi('Media por vídeo', nf(st.media), 'visitas'), minutosKpi()),
     h('div', 'row2', h('div', 'main', card('Próximas publicaciones', 'Toca uno para verlo, moverlo o publicarlo', proximos(CANAL)), card('Esta semana', null, calendario([CANAL], 7))),
-      h('div', 'side', pedidosCard(CANAL), card('Últimos avisos', h('button', { class: 'btn sm', type: 'button', onclick: abrirAvisos }, 'Ver todos'), feedAvisos(6)))) ];
+      h('div', 'side', ttCard(CANAL), pedidosCard(CANAL), card('Últimos avisos', h('button', { class: 'btn sm', type: 'button', onclick: abrirAvisos }, 'Ver todos'), feedAvisos(6)))) ];
 }
 function vCal() {
   const ids = CANAL === 'todos' ? S.canales.map((c) => c.id) : [CANAL];
@@ -718,7 +718,7 @@ function vAjustes() {
     const con = h('div', 'list');
     if (cur) {
       con.append(h('div', 'piece ok', h('span', 'led'), h('div', 't', h('b', null, 'YouTube e Instagram'), h('small', null, 'Conectados con las claves guardadas en GitHub.'))));
-      con.append(h('div', 'piece warn', h('span', 'led'), h('div', 't', h('b', null, 'TikTok'), h('small', null, 'La app no está aprobada: los vídeos van a borradores.'), h('a', { href: 'tiktok.html' }, 'Volver a conectar TikTok'))));
+      con.append(h('div', 'piece warn', h('span', 'led'), h('div', 't', h('b', null, 'TikTok'), h('small', null, 'TikTok no aprueba la app: te llega un aviso y lo subes desde el vídeo en 30 s.'))));
     } else {
       const yt = c.youtube_canal;
       con.append(h('div', 'piece ' + (yt ? 'ok' : 'warn'), h('span', 'led'), h('div', 't', h('b', null, 'YouTube'), h('small', null, yt ? 'Conectado: ' + yt : 'Sin conectar. Entra con la cuenta de Google del canal.'),
@@ -737,7 +737,7 @@ function vAjustes() {
 function avisosAjustes() {
   const soporta = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const ios = /iphone|ipad/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  let prefs = Object.keys(AVTIPOS); try { const p = JSON.parse(localStorage.getItem('avtipos') || 'null'); if (Array.isArray(p)) prefs = p; if (!prefs.includes('comentario') && !localStorage.getItem('avtipos_c')) { prefs.push('comentario'); localStorage.setItem('avtipos', JSON.stringify(prefs)); localStorage.setItem('avtipos_c', '1'); } } catch (_) {}
+  let prefs = Object.keys(AVTIPOS); try { const p = JSON.parse(localStorage.getItem('avtipos') || 'null'); if (Array.isArray(p)) prefs = p; if (!prefs.includes('comentario') && !localStorage.getItem('avtipos_c')) { prefs.push('comentario'); localStorage.setItem('avtipos', JSON.stringify(prefs)); localStorage.setItem('avtipos_c', '1'); } if (!prefs.includes('tiktok') && !localStorage.getItem('avtipos_t')) { prefs.push('tiktok'); localStorage.setItem('avtipos', JSON.stringify(prefs)); localStorage.setItem('avtipos_t', '1'); } } catch (_) {}
   const checks = Object.entries(AVTIPOS).map(([k, n]) => { const i = h('input', { type: 'checkbox', checked: prefs.includes(k), value: k }); return h('label', 'check', i, n); });
   const estado = h('p', 'muted', 'Comprobando…');
   const btnOn = h('button', { class: 'btn pri', type: 'button' }, 'Activar avisos en este dispositivo');
@@ -777,6 +777,54 @@ function abrirAvisos() {
   d.hidden = false;
 }
 
+/* ---------- TikTok a mano (14 dic: TikTok no aprueba la app; se sube desde el móvil en 30 s) ---------- */
+const ttHecho = (v) => enRed(v, 'tiktok').startsWith('subido a mano') || enRed(v, 'tiktok').startsWith('http');
+const ttPend = (v) => v.canal === 'curioteca' && enRed(v, 'tiktok').startsWith('omitido: a mano');
+const ttTexto = (v) => { const tt = (v.redes || {}).tiktok || {}; return (tt.descripcion || tt.texto || v.caption || v.titulo || '').trim(); };
+function ttCaja(v) {
+  if (v.canal !== 'curioteca' || !v.video_path || ttHecho(v) || !(ttPend(v) || v.estado === 'publicado')) return null;
+  let file = null;
+  const st = h('span', 'muted', 'Preparando el vídeo…');
+  const subir = h('button', { class: 'btn pri', type: 'button', disabled: true }, '1 · Copiar texto y abrir TikTok');
+  const dl = h('a', { class: 'btn sm', hidden: true, download: 'curioteca.mp4' }, 'Descargar el vídeo');
+  const hecho = h('button', { class: 'btn', type: 'button' }, '2 · Ya está subido');
+  signed(v.video_path).then(async (u) => {
+    if (!u) { st.textContent = 'No encuentro el archivo del vídeo'; return; }
+    dl.href = u; dl.hidden = false;
+    try {
+      const b = await (await fetch(u)).blob();
+      file = new File([b], (v.titulo || 'curioteca').replace(/[^\wáéíóúñü -]/gi, '').slice(0, 40).trim() + '.mp4', { type: 'video/mp4' });
+      const puede = navigator.canShare && navigator.canShare({ files: [file] });
+      st.textContent = puede ? 'Listo: pulsa el botón y elige TikTok' : 'Este navegador no deja compartir vídeos: copia el texto, descarga el vídeo y súbelo en TikTok';
+      subir.disabled = false; if (!puede) subir.textContent = '1 · Copiar texto';
+    } catch (_) { st.textContent = 'No se pudo preparar: usa «Descargar el vídeo»'; subir.disabled = false; subir.textContent = '1 · Copiar texto'; }
+  });
+  subir.onclick = async () => {
+    const txt = ttTexto(v);
+    try { await navigator.clipboard.writeText(txt); toast('Texto copiado: en TikTok mantén pulsado → Pegar'); } catch (_) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) { if (e && e.name !== 'AbortError') toast('No se pudo abrir el menú de compartir', true); }
+    }
+  };
+  hecho.onclick = async () => {
+    if (!confirm('¿Ya está publicado en TikTok?')) return;
+    hecho.disabled = true;
+    const res = { ...(v.resultados || {}), tiktok: 'subido a mano · ' + new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short', timeZone: TZ }) };
+    const { error } = await sb.from('videos').update({ resultados: res }).eq('id', v.id);
+    if (error) { hecho.disabled = false; return toast('No se pudo guardar', true); }
+    v.resultados = res; toast('Marcado: en TikTok ✓'); $('m-video').hidden = true; loadVideos();
+  };
+  return h('div', { class: 'card', style: 'border:2px solid #fe2c55;padding:12px;display:grid;gap:8px' },
+    h('h3', { style: 'margin:0' }, 'Subir a TikTok'), st,
+    h('div', 'acts', subir, dl), h('div', 'muted', 'En TikTok: pega el texto (mantén pulsado → Pegar) y publica. Luego vuelve aquí:'), hecho);
+}
+function ttCard(id) {
+  const lista = vids(id).filter(ttPend).sort((a, b) => String(a.publicar_el || '').localeCompare(String(b.publicar_el || '')));
+  if (!lista.length) return null;
+  return card(`Para subir a TikTok (${lista.length})`, 'Toca uno y sigue los 2 pasos', h('div', { style: 'display:grid;gap:6px' }, lista.map((v) =>
+    h('button', { class: 'btn', type: 'button', style: 'justify-content:flex-start;text-align:left', onclick: () => abrirVideo(v) }, '🎬 ' + (v.titulo || '—')))));
+}
+
 /* ---------- ficha de vídeo ---------- */
 async function abrirVideo(v) {
   const m = $('m-video'), box = $('vd'), vid = h('video', { controls: true, playsinline: true, preload: 'metadata' });
@@ -788,6 +836,8 @@ async function abrirVideo(v) {
     const r = enRed(v, k), url = r.startsWith('http') ? r : '';
     if (url) return h('a', { class: 'pill ok', href: url, target: '_blank', rel: 'noopener' }, n + ' ✓');
     if (r.startsWith('enviado')) return h('span', { class: 'pill warn', title: 'Está en borradores: falta publicarlo en la app' }, n + ' · borrador');
+    if (k === 'tiktok' && r.startsWith('subido a mano')) return h('span', { class: 'pill ok', title: r }, n + ' ✓');
+    if (k === 'tiktok' && v.canal === 'curioteca' && v.video_path) return h('span', { class: 'pill' + (ttPend(v) ? ' warn' : ''), title: 'Se sube a mano: botón «Subir a TikTok»' }, n + (ttPend(v) ? ' · por subir' : ''));
     const p = h('button', { class: 'btn sm', type: 'button', title: r || 'Aún no publicado' }, (r.startsWith('ERROR') ? '↻ ' : '+ ') + n);
     p.onclick = async () => { if (!confirm(`¿Publicar «${v.titulo}» en ${n}?`)) return; await control({ action: 'publicar', video_id: v.id, redes: [k] }, p, `Publicando en ${n}… tarda 1-3 minutos`); };
     return v.video_path && v.estado !== 'publicando' && (v.canal === 'curioteca' || k === 'youtube') ? p : h('span', 'pill', n);
@@ -812,6 +862,7 @@ async function abrirVideo(v) {
     h('button', { class: 'btn sm', type: 'button', onclick: cerrar }, 'Cerrar')),
     h('div', 'vd', vid, h('div', 'vinfo',
       h('div', null, h('h3', null, 'Redes'), redes),
+      ttCaja(v),
       Object.keys(vs).length ? h('div', null, h('h3', null, 'Visitas'), h('div', 'redes', REDES.filter(([k]) => vs[k] != null).map(([k, , ab]) => h('span', 'pill info', `${ab} ${nf(vs[k])}`)))) : null,
       v.estado !== 'publicado' ? h('label', 'field', 'Fecha de publicación', fecha) : null, acts,
       v.caption ? h('div', null, h('h3', null, 'Descripción'), h('p', { class: 'muted', style: 'white-space:pre-wrap' }, v.caption), copy) : null)));
@@ -877,7 +928,9 @@ function abrirWizard() {
 }
 
 /* ---------- datos ---------- */
-async function loadVideos() { const { data } = await sb.from('videos').select('*').order('creado_at', { ascending: false }).limit(500); if (data) S.videos = data; render(); }
+let TT_ABRIR = new URLSearchParams(location.hash.slice(1)).get('tiktok');
+async function loadVideos() { const { data } = await sb.from('videos').select('*').order('creado_at', { ascending: false }).limit(500); if (data) S.videos = data; render(); ttAbrir(); }
+function ttAbrir() { if (!TT_ABRIR) return; const v = S.videos.find((x) => x.id === TT_ABRIR); if (!v) return; TT_ABRIR = null; history.replaceState(null, '', location.pathname); abrirVideo(v); }
 async function loadTemas() { const { data } = await sb.from('temas').select('*').in('estado', ['pendiente', 'idea']).order('creado_at'); if (data) S.temas = data; render(); }
 async function loadSalud() { const { data } = await sb.rpc('salud'); if (data) S.salud = data; render(); }
 async function loadAvisos() { const { data } = await sb.from('avisos').select('*').order('at', { ascending: false }).limit(80); if (data) S.avisos = data; render(); }
@@ -942,7 +995,7 @@ $('btngen').addEventListener('click', abrirPedir);
 $('btnbell').addEventListener('click', () => { const d = $('d-avisos'); if (!d.hidden) return (d.hidden = true); abrirAvisos(); });
 $('btntheme').addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; try { localStorage.setItem('tema', t); } catch (_) {} });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { ['m-video', 'm-gen', 'm-wiz', 'd-avisos'].forEach((id) => { const x = $(id); if (!x.hidden) { x.hidden = true; const vv = x.querySelector('video'); if (vv) vv.pause(); } }); } });
-window.addEventListener('hashchange', () => { const p = new URLSearchParams(location.hash.slice(1)); const c = p.get('canal'), t = p.get('tab'); if ((c && c !== CANAL) || (t && t !== TAB)) { if (c) CANAL = c; if (t) TAB = t; render(); } });
+window.addEventListener('hashchange', () => { const p = new URLSearchParams(location.hash.slice(1)); if (p.get('tiktok')) { TT_ABRIR = p.get('tiktok'); ttAbrir(); return; } const c = p.get('canal'), t = p.get('tab'); if ((c && c !== CANAL) || (t && t !== TAB)) { if (c) CANAL = c; if (t) TAB = t; render(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 sb.auth.getSession().then(({ data }) => (data.session ? startApp() : showGate()));
 sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') setTimeout(nuevaClave, 300); if (ev === 'SIGNED_IN' && $('app').hidden) startApp(); if (ev === 'SIGNED_OUT') showGate(); });
