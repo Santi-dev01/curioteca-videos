@@ -784,7 +784,10 @@ const ttPend = (v) => v.canal === 'curioteca' && enRed(v, 'tiktok').startsWith('
 const ttTexto = (v) => {
   const tt = (v.redes || {}).tiktok || {}, crudo = (tt.descripcion || tt.texto || v.caption || v.titulo || '').trim();
   const tags = [...new Set((crudo.match(/#[\p{L}\p{N}_]+/gu) || []).map((t) => t.toLowerCase()))].filter((t) => t !== '#curioteca').slice(0, 5);
-  const cuerpo = crudo.replace(/#[\p{L}\p{N}_]+/gu, '').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n\n').trim();
+  // 15 dic: en TikTok cada parte va suelta (la anterior puede no estar subida): fuera «Parte 2 de 3» y «la siguiente, mañana»
+  const sinSerie = crudo.split('\n').filter((l) => !/(la siguiente|no perd[eé]rtela|parte \d+ de \d+[^\n]*ma[ñn]ana)/i.test(l)).join('\n')
+    .replace(/\s*(·\s*)?Parte \d+ de \d+\.?/gi, '');
+  const cuerpo = sinSerie.replace(/#[\p{L}\p{N}_]+/gu, '').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n\n').trim();
   return (cuerpo + (tags.length ? '\n\n' + tags.join(' ') : '')).trim();
 };
 function ttCaja(v) {
