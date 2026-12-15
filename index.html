@@ -786,25 +786,38 @@ function ttCaja(v) {
   let file = null;
   const st = h('span', 'muted', 'Preparando el vídeo…');
   const subir = h('button', { class: 'btn pri', type: 'button', disabled: true }, '1 · Copiar texto y abrir TikTok');
-  const dl = h('a', { class: 'btn sm', hidden: true, download: 'curioteca.mp4' }, 'Descargar el vídeo');
+  const guardar = h('button', { class: 'btn sm', type: 'button', disabled: true }, 'Guardar el vídeo en el móvil');
   const hecho = h('button', { class: 'btn', type: 'button' }, '2 · Ya está subido');
-  signed(v.video_path).then(async (u) => {
+  const nom = (v.titulo || 'curioteca').replace(/[^\wáéíóúñü -]/gi, '').slice(0, 40).trim() + '.mp4';
+  // 15 dic: versión con la portada como primer fotograma (TikTok coge el primero de portada); si no existe, el vídeo normal
+  const ttPath = v.video_path.replace(/\.mp4$/, '_tiktok.mp4');
+  (async () => {
+    let u = null, conPortada = false;
+    try { const r = await sb.storage.from('videos').createSignedUrl(ttPath.split('/').slice(1).join('/'), 3600); if (r.data && r.data.signedUrl) { u = r.data.signedUrl; conPortada = true; } } catch (_) {}
+    if (!u) u = await signed(v.video_path);
     if (!u) { st.textContent = 'No encuentro el archivo del vídeo'; return; }
-    dl.href = u; dl.hidden = false;
     try {
-      const b = await (await fetch(u)).blob();
-      file = new File([b], (v.titulo || 'curioteca').replace(/[^\wáéíóúñü -]/gi, '').slice(0, 40).trim() + '.mp4', { type: 'video/mp4' });
+      const res = await fetch(u); if (!res.ok) throw new Error(res.status);
+      file = new File([await res.blob()], nom, { type: 'video/mp4' });
       const puede = navigator.canShare && navigator.canShare({ files: [file] });
-      st.textContent = puede ? 'Listo: pulsa el botón y elige TikTok' : 'Este navegador no deja compartir vídeos: copia el texto, descarga el vídeo y súbelo en TikTok';
-      subir.disabled = false; if (!puede) subir.textContent = '1 · Copiar texto';
-    } catch (_) { st.textContent = 'No se pudo preparar: usa «Descargar el vídeo»'; subir.disabled = false; subir.textContent = '1 · Copiar texto'; }
-  });
+      st.textContent = (conPortada ? 'Con la portada ya puesta. ' : '') + (puede ? 'Pulsa el botón y elige TikTok (o «Guardar vídeo» y súbelo desde TikTok)' : 'Copia el texto, guarda el vídeo y súbelo en TikTok');
+      subir.disabled = false; guardar.disabled = false; if (!puede) subir.textContent = '1 · Copiar texto';
+    } catch (_) { st.textContent = 'No se pudo preparar el vídeo: vuelve a abrir la ficha'; subir.disabled = false; subir.textContent = '1 · Copiar texto'; }
+  })();
   subir.onclick = async () => {
     const txt = ttTexto(v);
     try { await navigator.clipboard.writeText(txt); toast('Texto copiado: en TikTok mantén pulsado → Pegar'); } catch (_) {}
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); } catch (e) { if (e && e.name !== 'AbortError') toast('No se pudo abrir el menú de compartir', true); }
     }
+  };
+  // Guardar: en iPhone el menú de compartir trae «Guardar vídeo» (al carrete); si no, descarga directa del archivo
+  guardar.onclick = async () => {
+    if (!file) return;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); toast('Elige «Guardar vídeo»'); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = h('a', { href: URL.createObjectURL(file), download: nom }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
   };
   hecho.onclick = async () => {
     if (!confirm('¿Ya está publicado en TikTok?')) return;
@@ -816,7 +829,7 @@ function ttCaja(v) {
   };
   return h('div', { class: 'card', style: 'border:2px solid #fe2c55;padding:12px;display:grid;gap:8px' },
     h('h3', { style: 'margin:0' }, 'Subir a TikTok'), st,
-    h('div', 'acts', subir, dl), h('div', 'muted', 'En TikTok: pega el texto (mantén pulsado → Pegar) y publica. Luego vuelve aquí:'), hecho);
+    h('div', 'acts', subir, guardar), h('div', 'muted', 'En TikTok: pega el texto (mantén pulsado → Pegar). La portada es el primer fotograma: déjalo así. Luego vuelve aquí:'), hecho);
 }
 function ttCard(id) {
   const lista = vids(id).filter(ttPend).sort((a, b) => String(a.publicar_el || '').localeCompare(String(b.publicar_el || '')));
