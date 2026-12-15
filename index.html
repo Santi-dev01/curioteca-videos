@@ -828,9 +828,10 @@ function ttCaja(v) {
   hecho.onclick = async () => {
     if (!confirm('¿Ya está publicado en TikTok?')) return;
     hecho.disabled = true;
-    const res = { ...(v.resultados || {}), tiktok: 'subido a mano · ' + new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short', timeZone: TZ }) };
-    const { error } = await sb.from('videos').update({ resultados: res }).eq('id', v.id);
-    if (error) { hecho.disabled = false; return toast('No se pudo guardar', true); }
+    // 15 dic: el panel no puede escribir «resultados» directamente (solo fecha y estado): lo hace la función tiktok_subido
+    const cuando = new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short', timeZone: TZ });
+    const { data: res, error } = await sb.rpc('tiktok_subido', { vid: v.id, cuando });
+    if (error) { hecho.disabled = false; return toast('No se pudo guardar: ' + (error.message || ''), true); }
     v.resultados = res; toast('Marcado: en TikTok ✓'); $('m-video').hidden = true; loadVideos();
   };
   return h('div', { class: 'card', style: 'border:2px solid #fe2c55;padding:12px;display:grid;gap:8px' },
