@@ -836,7 +836,7 @@ function ttCaja(v) {
   };
   return h('div', { class: 'card', style: 'border:2px solid #fe2c55;padding:12px;display:grid;gap:8px' },
     h('h3', { style: 'margin:0' }, 'Subir a TikTok'), st,
-    h('div', 'acts', subir, guardar), h('div', 'muted', 'En TikTok: pega el texto (mantén pulsado → Pegar). La portada es el primer fotograma: déjalo así. Luego vuelve aquí:'), hecho);
+    h('div', 'acts', subir, guardar), h('div', 'muted', 'En TikTok: toca «Editar portada» y arrastra el recuadro DEL TODO A LA IZQUIERDA (ahí está la portada) → Guardar. Pega el texto (mantén pulsado → Pegar) y publica. Luego vuelve aquí:'), hecho);
 }
 function ttCard(id) {
   const lista = vids(id).filter(ttPend).sort((a, b) => String(a.publicar_el || '').localeCompare(String(b.publicar_el || '')));
