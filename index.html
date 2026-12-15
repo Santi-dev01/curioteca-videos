@@ -780,7 +780,13 @@ function abrirAvisos() {
 /* ---------- TikTok a mano (14 dic: TikTok no aprueba la app; se sube desde el móvil en 30 s) ---------- */
 const ttHecho = (v) => enRed(v, 'tiktok').startsWith('subido a mano') || enRed(v, 'tiktok').startsWith('http');
 const ttPend = (v) => v.canal === 'curioteca' && enRed(v, 'tiktok').startsWith('omitido: a mano');
-const ttTexto = (v) => { const tt = (v.redes || {}).tiktok || {}; return (tt.descripcion || tt.texto || v.caption || v.titulo || '').trim(); };
+// 15 dic: una sola línea de hashtags, sin repetidos y como mucho 5 (salían dos líneas con #curiosidades repetido)
+const ttTexto = (v) => {
+  const tt = (v.redes || {}).tiktok || {}, crudo = (tt.descripcion || tt.texto || v.caption || v.titulo || '').trim();
+  const tags = [...new Set((crudo.match(/#[\p{L}\p{N}_]+/gu) || []).map((t) => t.toLowerCase()))].filter((t) => t !== '#curioteca').slice(0, 5);
+  const cuerpo = crudo.replace(/#[\p{L}\p{N}_]+/gu, '').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n\n').trim();
+  return (cuerpo + (tags.length ? '\n\n' + tags.join(' ') : '')).trim();
+};
 function ttCaja(v) {
   if (v.canal !== 'curioteca' || !v.video_path || ttHecho(v) || !(ttPend(v) || v.estado === 'publicado')) return null;
   let file = null;
