@@ -1050,20 +1050,27 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') setTimeout(n
       if ((data.hecho || []).length && typeof loadAll === 'function') loadAll();
     } catch (e) { espera.textContent = 'No he podido responder: ' + (e.message || 'error'); }
   }
+  // 15 dic: en el iPhone el dictado del navegador a veces no termina nunca (se quedaba «pillado»). Ahora: estado visible,
+  // corte a los 10 s, un toque lo para y lo reinicia siempre, y en la app instalada del iPhone se usa el micro del teclado.
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent), instalada = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let corte = null, estado = null;
+  const reset = () => { clearTimeout(corte); oyendo = false; $('mic').classList.remove('on'); if (estado) { estado.remove(); estado = null; } };
+  const teclado = (m) => { reset(); $('voztxt').focus(); toast(m || 'Pulsa el micro del teclado y habla'); };
   $('mic').onclick = () => {
     $('voz').hidden = false;
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    if (!Rec) { $('voztxt').focus(); toast('Este navegador no deja dictar: escríbelo', true); return; }
-    if (oyendo && rec) { rec.stop(); return; }
-    rec = new Rec(); rec.lang = 'es-ES'; rec.interimResults = false; rec.maxAlternatives = 1;
-    rec.onstart = () => { oyendo = true; $('mic').classList.add('on'); };
-    rec.onend = () => { oyendo = false; $('mic').classList.remove('on'); };
-    rec.onerror = (e) => { if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Micro: ' + e.error, true); };
-    rec.onresult = (e) => preguntar(e.results[0][0].transcript);
-    try { rec.start(); } catch (_) {}
+    if (oyendo) { try { rec && rec.abort(); } catch (_) {} reset(); return; }
+    if (!Rec || (ios && instalada)) return teclado();
+    rec = new Rec(); rec.lang = 'es-ES'; rec.interimResults = false; rec.maxAlternatives = 1; rec.continuous = false;
+    rec.onstart = () => { oyendo = true; $('mic').classList.add('on'); estado = log('el', 'Te escucho…'); };
+    rec.onend = () => reset();
+    rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') return teclado('El navegador no deja usar el micro: pulsa el micro del teclado'); if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Micro: ' + e.error, true); reset(); };
+    rec.onresult = (e) => { const t = e.results[0][0].transcript; try { rec.abort(); } catch (_) {} reset(); preguntar(t); };
+    try { rec.start(); oyendo = true; $('mic').classList.add('on'); corte = setTimeout(() => { try { rec.abort(); } catch (_) {} reset(); }, 10000); }
+    catch (_) { teclado(); }
   };
   $('vozform').onsubmit = (e) => { e.preventDefault(); const t = $('voztxt').value; $('voztxt').value = ''; preguntar(t); };
-  $('vozx').onclick = () => { $('voz').hidden = true; if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+  $('vozx').onclick = () => { $('voz').hidden = true; try { rec && rec.abort(); } catch (_) {} reset(); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
 })();
 
